@@ -1,0 +1,70 @@
+// prisma/schema.prisma
+
+// 1. Définition du client Prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 2. Définition de la source de données (PostgreSQL/Supabase)
+datasource db {
+  provider = "postgresql"
+}
+
+// --- Modèles de l'Application WeekPlanner ---
+
+// Modèle 1 : L'Organisation (Le Tenant)
+// Chaque instance de WeekPlanner (chaque client abonné) est une Organisation
+model Organisation {
+  id              String         @id @default(uuid())
+  // Clé d'identification publique pour le lien de réservation (ex: weekplanner.com/lien_unique)
+  slug            String         @unique
+  nom             String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  // Relations
+  utilisateurs    Utilisateur[]  // Un organisme a plusieurs utilisateurs (admins, employés)
+  services        Service[]      // Un organisme offre plusieurs services
+}
+
+// Modèle 2 : L'Utilisateur (Employé, Admin)
+// C'est l'utilisateur qui se connecte pour gérer l'agenda.
+model Utilisateur {
+  id              String         @id @default(uuid())
+  email           String         @unique
+  nom             String
+  // Relation N-1 : Un utilisateur appartient à UNE organisation
+  organisationId  String
+  organisation    Organisation   @relation(fields: [organisationId], references: [id])
+  
+  // Ici on pourrait ajouter les disponibilités, mais simplifions pour le MVP
+}
+
+// Modèle 3 : Le Service / Type de Rendez-vous
+// Ex: "Consultation 30 min", "Diagnostic 1 heure"
+model Service {
+  id              String         @id @default(uuid())
+  nomService      String
+  dureeMinutes    Int
+  prix            Float?         // Optionnel si le service est payant
+
+  // Relation N-1 : Un service appartient à UNE organisation
+  organisationId  String
+  organisation    Organisation   @relation(fields: [organisationId], references: [id])
+
+  // Relations
+  rendezVous      RendezVous[]   // Un service peut avoir plusieurs rendez-vous planifiés
+}
+
+// Modèle 4 : Le Rendez-vous (La Réservation)
+// L'événement planifié par le client final.
+model RendezVous {
+  id              String         @id @default(uuid())
+  clientNom       String
+  clientEmail     String
+  dateHeure       DateTime       // Date et heure du RDV
+  
+  // Relation N-1 : Un RDV est lié à UN service
+  serviceId       String
+  service         Service        @relation(fields: [serviceId], references: [id])
+}
